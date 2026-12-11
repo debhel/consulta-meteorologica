@@ -10,3 +10,6 @@ Desenvolver uma aplicação Front-End que integre comunicação assíncrona com 
 - JavaScript
 - Open-Meteo API
 - LocalStorage
+
+## Créditos:
+As imagens e os ícones utilizados para o projeto foram obtidos no [SVG Repo](https://www.svgrepo.com/).
