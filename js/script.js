@@ -15,6 +15,19 @@ document.addEventListener("DOMContentLoaded", function(){
             return;
         }
 
-        console.log(termo)
+        console.log(termo);
+
+        const parametrosUrl = new URLSearchParams({
+            name: termo,
+            count: 15,
+            language: 'pt',
+            format: 'json'
+        });
+
+        console.log(parametrosUrl.toString());
+
+        const requisicao = fetch(`https://geocoding-api.open-meteo.com/v1/search?${parametrosUrl}`);
+    
+        console.log(requisicao);
     });
 });
