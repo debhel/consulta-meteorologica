@@ -2,6 +2,7 @@ document.addEventListener("DOMContentLoaded", function(){
     const formulario = document.getElementById('formulario');
     const localconsultado = document.getElementById('lugar');
     const resultado = document.getElementById('resultado');
+    let itemLatitude, itemLongitude;
 
 
     formulario.addEventListener('submit', function(e){
@@ -46,8 +47,15 @@ document.addEventListener("DOMContentLoaded", function(){
                     const itemLi = document.createElement('li');
 
                     itemLi.textContent = local.name + " - " + (local.admin1 || "") + " - " + local.country;
-
                     resultado.appendChild(itemLi);
+                    
+                    itemLi.addEventListener('click', function(e){
+                        itemLatitude = local.latitude;
+                        itemLongitude = local.longitude;
+
+                        console.log(itemLatitude);
+                        console.log(itemLongitude);
+                    });
                 });
         });
 
