@@ -11,7 +11,7 @@
     <header>
         <!-- add a logo aqui -->
     </header>
-    <section class="pesquisacidade">
+    <section class="pesquisaCidade">
         <h1>Como está o tempo?</h1>
         <p>Consulte as condições climáticas ao redor do mundo.</p>
 
@@ -21,10 +21,24 @@
         </form>
     </section>
 
-    <section class="lista">
+    <section class="listaLocais">
         <p id="mensagem"></p>
 
         <ul id="resultado"></ul>
+    </section>
+
+    <section class="containerClima" id="climaAtual" hidden>
+        <h2>Clima atual:</h2>
+        <p id="temperatura"></p>
+        <p id="condicao"></p>
+        <p id="sensacao"></p>
+        <p id="umidade"></p>
+        <p id="vento"></p>
+    </section>
+
+    <section class="containerPrevisao" id="previsao" hidden>
+        <h2>Previsão para os próximos dias</h2>
+        <ul id="listaPrevisao"></ul>
     </section>
 </body>
 </html>

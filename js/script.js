@@ -2,13 +2,21 @@ document.addEventListener("DOMContentLoaded", function(){
     const formulario = document.getElementById('formulario');
     const localconsultado = document.getElementById('lugar');
     const resultado = document.getElementById('resultado');
+    const climaAtual = document.getElementById('climaAtual');
+    const containerPrevisao = document.getElementById('previsao');
+    const listaPrevisao = document.getElementById('listaPrevisao');
+
+    const temperatura = document.getElementById('temperatura');
+    const condicao = document.getElementById('condicao');
+    const sensacao = document.getElementById('sensacao');
+    const umidade = document.getElementById('umidade');
+    const vento = document.getElementById('vento');
+
     let itemLatitude, itemLongitude;
 
 
     formulario.addEventListener('submit', function(e){
         e.preventDefault();
-
-       // console.log("submeteu");
 
         const termo = localconsultado.value.trim();
 
@@ -17,18 +25,14 @@ document.addEventListener("DOMContentLoaded", function(){
             return;
         }
 
-       // console.log(termo);
-
-        const parametrosUrl = new URLSearchParams({
+        const parametrosLocal = new URLSearchParams({
             name: termo,
             count: 15,
             language: 'pt',
             format: 'json'
         });
 
-       // console.log(parametrosUrl.toString());
-
-        fetch(`https://geocoding-api.open-meteo.com/v1/search?${parametrosUrl}`)
+        fetch(`https://geocoding-api.open-meteo.com/v1/search?${parametrosLocal}`)
             .then(function(retorno){
                 if(!retorno.ok){
                     throw new Error(`Erro HTTP: ${retorno.status}`);
@@ -53,8 +57,31 @@ document.addEventListener("DOMContentLoaded", function(){
                         itemLatitude = local.latitude;
                         itemLongitude = local.longitude;
 
-                        console.log(itemLatitude);
-                        console.log(itemLongitude);
+                        const parametrosClima = new URLSearchParams({
+                            latitude: itemLatitude,
+                            longitude: itemLongitude,
+                            current: 'temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m',
+                            daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max',
+                            timezone: 'auto',
+                            forecast_days: 7
+                        });
+
+                        fetch(`https://api.open-meteo.com/v1/forecast?${parametrosClima}`)
+                            .then(function(retorno){
+                                if(!retorno.ok){
+                                    throw new Error(`Erro HTTP: ${retorno.status}`);
+                                }
+
+                                return retorno.json();
+                            })
+
+                            .then(function(dados){
+                                
+                            })
+
+                            .catch(function(erro){
+                                console.log("Erro ao consultar o clima:", erro);
+                            });
                     });
                 });
         });
