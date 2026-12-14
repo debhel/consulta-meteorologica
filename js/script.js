@@ -2,6 +2,7 @@ document.addEventListener("DOMContentLoaded", function(){
     const formulario = document.getElementById('formulario');
     const localconsultado = document.getElementById('lugar');
     const resultado = document.getElementById('resultado');
+    const mensagem = document.getElementById('mensagem');
     const climaAtual = document.getElementById('climaAtual');
     const containerPrevisao = document.getElementById('previsao');
     const listaPrevisao = document.getElementById('listaPrevisao');
@@ -178,12 +179,20 @@ document.addEventListener("DOMContentLoaded", function(){
         climaAtual.hidden = true;
         containerPrevisao.hidden = true;
 
+        mensagem.textContent = "";
+
+        while(resultado.firstChild){
+            resultado.removeChild(resultado.firstChild);
+        }
+
         const termo = localconsultado.value.trim();
 
         if(termo === ''){
-            alert("Digite um local válido.");
+            mensagem.textContent = "Digite um local válido."
             return;
         }
+
+        mensagem.textContent = "Pesquisando localidades..."
 
         const parametrosLocal = new URLSearchParams({
             name: termo,
@@ -201,18 +210,26 @@ document.addEventListener("DOMContentLoaded", function(){
                 return retorno.json();
             })
             .then(function(dados){
-                const locais = dados.results || [];
-                
-                while(resultado.firstChild){
-                    resultado.removeChild(resultado.firstChild);
+
+                if(dados.error){
+                    throw new Error(dados.reason || "Erro ao localizar o local.");
                 }
+
+                const locais = dados.results || [];
+
+                if(locais.length === 0){
+                    mensagem.textContent = "Nenhuma localidade encontrada.";
+                    return;
+                }
+
+                mensagem.textContent = "Selecione o local desejado:";
+                localconsultado.value = "";
 
                 locais.forEach(function(local){
                     const itemLi = document.createElement('li');
 
                     itemLi.textContent = local.name + " - " + (local.admin1 || "") + " - " + local.country;
                     resultado.appendChild(itemLi);
-                    localconsultado.value = "";
                     
                     itemLi.addEventListener('click', function(e){
                         itemLatitude = local.latitude;
@@ -222,6 +239,8 @@ document.addEventListener("DOMContentLoaded", function(){
 
                         nomeCidade.textContent = local.name;
                         estadoPais.textContent = (local.admin1 ? local.admin1 + ", " : "") + local.country;
+
+                        mensagem.textContent = "Carregando as informações meteorológicas...";
 
                         const parametrosClima = new URLSearchParams({
                             latitude: itemLatitude,
@@ -242,6 +261,14 @@ document.addEventListener("DOMContentLoaded", function(){
                             })
 
                             .then(function(dados){
+                                if(dados.error){
+                                    throw new Error(dados.reason || "Erro ao consultar a previsão climática.");
+                                }
+
+                                if(!dados.current || !dados.daily || !Array.isArray(dados.daily.time)){
+                                    throw new Error("Retorno inválido pela API.");
+                                }
+
                                 console.log("retorno api", dados);
 
                                 const infoClimaAtual = dados.current;
@@ -278,13 +305,20 @@ document.addEventListener("DOMContentLoaded", function(){
                                 containerPrevisao.hidden = false;
                                 climaAtual.hidden = false;
                                 
+                                mensagem.textContent = ""
                             })
 
                             .catch(function(erro){
                                 console.log("Erro ao consultar o clima:", erro);
+                                mensagem.textContent = "Não foi possível consultar a previsão. Tente novamente.";
                             });
                     });
                 });
-        });
+            })
+        
+            .catch(function(erro){
+                console.log("Erro ao localizar a cidade:", erro);
+                mensagem.textContent = "Não foi possível localizar a cidade. Verifique sua conexão e tente novamente.";
+            });
     });
 });
