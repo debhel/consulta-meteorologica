@@ -28,22 +28,34 @@
     </section>
 
     <section class="containerClima" id="climaAtual" hidden>
-        <h2 id="nomeCidade"></h2>
-        <h3 id="estadoPais"></h3>
-        <p id="temperatura" class="tempAtual"></p>
-        <p id="condicao"></p>
-        <p id="maxMinSensacao"></p>
+        <div id="infoPrincipal">
+            <h2 id="nomeCidade"></h2>
+            <h3 id="estadoPais"></h3>
+            <p id="temperatura" class="tempAtual"></p>
+            <p id="condicao"></p>
+            <p id="maxMinSensacao"></p>
+        </div>
 
         <div class="detalhesClima">   
             <p id="umidade"></p>
             <p id="vento"></p>
             <p id="chuva"></p>
         </div>
+
+        <div id="favoritar">
+            <button type="button" id="fav">Add aos favoritos</button>
+        </div>
     </section>
 
     <section class="containerPrevisao" id="previsao" hidden>
         <h2>Previsão para os próximos dias</h2>
         <ul id="listaPrevisao"></ul>
+    </section>
+
+    <section class="containerFav" hidden>
+        <h2>Locais favoritos</h2>
+        <p id="mensagemFav">Nenhuma cidade favorita</p>
+        <ul id="listaFav"></ul>
     </section>
 </body>
 </html>

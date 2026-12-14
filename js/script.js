@@ -6,7 +6,10 @@ document.addEventListener("DOMContentLoaded", function(){
     const containerPrevisao = document.getElementById('previsao');
     const listaPrevisao = document.getElementById('listaPrevisao');
     const listaLocais = document.querySelector('.listaLocais');
-    
+    const botaoFav = document.getElementById('fav');
+    const listaFav = document.getElementById('listaFav');
+    const mensagemFav = document.getElementById('mensagemFav');
+
     const nomeCidade = document.getElementById('nomeCidade');
     const estadoPais = document.getElementById('estadoPais'); 
 
@@ -18,6 +21,9 @@ document.addEventListener("DOMContentLoaded", function(){
     const chuva = document.getElementById('chuva');
 
     let itemLatitude, itemLongitude;
+    let vetorFav = [];
+
+    vetorFav = JSON.parse(localStorage.getItem("favoritos")) || [];
 
     function mostrarCondicaoClima(codigo){
         switch(codigo){
@@ -30,36 +36,117 @@ document.addEventListener("DOMContentLoaded", function(){
         case 3:
             return "Nublado";
         case 45:
+            return "Nevoeiro";
         case 48:
             return "Neblina";
         case 51:
+            return "Garoa leve";
         case 53:
+            return "Garoa Moderada";
         case 55:
             return "Chuvisco";
         case 61:
+            return "Chuva fraca";
         case 63:
+            return "Chuva moderada";
         case 65:
-            return "Chuva";
+            return "Chuva forte";
+        case 66:
+            return "Chuva congelante leve";
+        case 67:
+            return "Chuva congelante forte";
         case 71:
+            return "Neve fraca";
         case 73:
+            return "Neve moderada";
         case 75:
-            return "Neve";
+            return "Neve forte";
+        case 77:
+            return "Grãos de neve";
         case 80:
+            return "Pancadas de chuva fracas";
         case 81:
+            return "Pancadas de chuva moderada";
         case 82:
-            return "Pancadas de chuva";
+            return "Pancadas de chuva violentas";
+        case 85:
+            return "Pancadas de neve fracas";
+        case 86:
+            return "Pancadas de neve fortes";
         case 95:
-        case 96:
-        case 99:
             return "Tempestade";
-        default:
-            return "Condição não identificada";
+        case 96:
+            return "Tempestade com granizo leve";
+        case 99:
+            return "Tempestade com granizo forte";
         }
     }
+
+    function salvarFav(){
+         localStorage.setItem("favoritos", JSON.stringify(vetorFav));
+    }
+
+    function exibirFav(){
+        while(listaFav.firstChild){
+            listaFav.removeChild(listaFav.firstChild);
+        }
+
+        mensagemFav.hidden = vetorFav.length > 0;
+
+        vetorFav.forEach(function(favorito, indice){
+            const itemFav = document.createElement('li');
+            const botaoRemover = document.createElement('button');
+
+            itemFav.textContent = favorito.nome + " - " + favorito.pais;
+
+            botaoRemover.textContent = "Remover";
+
+            botaoRemover.addEventListener('click', function(){
+                vetorFav.splice(indice, 1);
+
+                salvarFav();
+                exibirFav();
+            });
+
+            itemFav.appendChild(botaoRemover);
+            listaFav.appendChild(itemFav);
+
+        });
+
+        document.querySelector('.containerFav').hidden = false;
+    }
+
+    exibirFav();
     
+    botaoFav.addEventListener('click', function(){
+        const objetoFav = {
+            nome: nomeCidade.textContent,
+            pais: estadoPais.textContent,
+            latitude: itemLatitude,
+            longitude: itemLongitude
+        };
+
+        const salvo = vetorFav.some(function(item){
+            return item.latitude === objetoFav.latitude && item.longitude === objetoFav.longitude;
+        });
+
+        if(salvo){
+            alert("Esse local já está nos favoritos.");
+            
+            return;
+        }
+
+        vetorFav.push(objetoFav);
+
+        salvarFav();
+        exibirFav();
+    });
 
     formulario.addEventListener('submit', function(e){
         e.preventDefault();
+        listaLocais.hidden = false;
+        climaAtual.hidden = true;
+        containerPrevisao.hidden = true;
 
         const termo = localconsultado.value.trim();
 
@@ -124,6 +211,8 @@ document.addEventListener("DOMContentLoaded", function(){
                             })
 
                             .then(function(dados){
+                                console.log("retorno api", dados);
+
                                 const infoClimaAtual = dados.current;
                                 const infoUnidadeMedida = dados.current_units;
                                 const infoMaxMin = dados.daily;
@@ -138,6 +227,24 @@ document.addEventListener("DOMContentLoaded", function(){
                                 vento.textContent = `${infoClimaAtual.wind_speed_10m} ${infoUnidadeMedida.wind_speed_10m} - Vento`;
                                 chuva.textContent = `${infoMaxMin.precipitation_probability_max[0]}${unMedidaMaxMin.precipitation_probability_max} - Chuva`;
 
+                                while(listaPrevisao.firstChild){
+                                    listaPrevisao.removeChild(listaPrevisao.firstChild);
+                                }
+
+                                infoMaxMin.time.forEach(function(data, posicao){ 
+                                    const itemPrevisao = document.createElement('li');
+                                    const dataPrevisao = new Date(data + "T12:00:00");
+                                    const diaSemana = dataPrevisao.toLocaleDateString('pt-BR', {weekday: 'long'});
+
+                                    itemPrevisao.textContent = diaSemana + " - " + mostrarCondicaoClima(infoMaxMin.weather_code[posicao]) + " - " +
+                                        "Máx. " + infoMaxMin.temperature_2m_max[posicao] + "°C - " +
+                                        "Mín. " + infoMaxMin.temperature_2m_min[posicao] + "°C - " +
+                                        "Chuva: " + infoMaxMin.precipitation_probability_max[posicao] + "%";
+
+                                    listaPrevisao.appendChild(itemPrevisao);
+                                });
+
+                                containerPrevisao.hidden = false;
                                 climaAtual.hidden = false;
                             })
 
