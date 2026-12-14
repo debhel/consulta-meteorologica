@@ -9,6 +9,10 @@ document.addEventListener("DOMContentLoaded", function(){
     const botaoFav = document.getElementById('fav');
     const listaFav = document.getElementById('listaFav');
     const mensagemFav = document.getElementById('mensagemFav');
+    const inicioPg = document.getElementById('inicio');
+    const favPg = document.querySelector('.containerFav')
+    const favCabecalho = document.getElementById('favoritos');
+    const botaoInicio = document.getElementById('botaoInicio');
 
     const nomeCidade = document.getElementById('nomeCidade');
     const estadoPais = document.getElementById('estadoPais'); 
@@ -112,11 +116,37 @@ document.addEventListener("DOMContentLoaded", function(){
             listaFav.appendChild(itemFav);
 
         });
-
-        document.querySelector('.containerFav').hidden = false;
     }
 
     exibirFav();
+
+    botaoInicio.addEventListener('click', function(){
+        console.log("click inicio");
+        
+        inicioPg.hidden = false;
+        listaLocais.hidden = false;
+        climaAtual.hidden = true;
+        containerPrevisao.hidden = true;
+        favPg.hidden = true;
+
+        localconsultado.value = "";
+
+        while(resultado.firstChild){
+            resultado.removeChild(resultado.firstChild);
+        }
+    });
+
+    favCabecalho.addEventListener('click', function(){
+        console.log("click favoritos")
+
+        inicioPg.hidden = true;
+        listaLocais.hidden = true;
+        climaAtual.hidden = true;
+        containerPrevisao.hidden = true;
+        favPg.hidden = false;
+
+        exibirFav();
+    });
     
     botaoFav.addEventListener('click', function(){
         const objetoFav = {
@@ -182,6 +212,7 @@ document.addEventListener("DOMContentLoaded", function(){
 
                     itemLi.textContent = local.name + " - " + (local.admin1 || "") + " - " + local.country;
                     resultado.appendChild(itemLi);
+                    localconsultado.value = "";
                     
                     itemLi.addEventListener('click', function(e){
                         itemLatitude = local.latitude;
@@ -246,6 +277,7 @@ document.addEventListener("DOMContentLoaded", function(){
 
                                 containerPrevisao.hidden = false;
                                 climaAtual.hidden = false;
+                                
                             })
 
                             .catch(function(erro){
@@ -254,7 +286,5 @@ document.addEventListener("DOMContentLoaded", function(){
                     });
                 });
         });
-
-    
     });
 });

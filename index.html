@@ -10,52 +10,60 @@
 <body>
     <header>
         <!-- add a logo aqui -->
+        <nav>
+            <button type="button" id="botaoInicio">Inicio</button>
+            <button type="button" id="favoritos">Favoritos</button>
+        </nav>
     </header>
-    <section class="pesquisaCidade">
-        <h1>Como está o tempo?</h1>
-        <p>Consulte as condições climáticas ao redor do mundo.</p>
 
-        <form id="formulario">
-            <input type="text" id="lugar" name="lugar" placeholder="Digite o local que deseja conferir...">
-            <button type="submit" id="busca">Buscar</button>
-        </form>
-    </section>
+    <main>
+        <section class="pesquisaCidade" id="inicio">
+            <h1>Como está o tempo?</h1>
+            <p>Consulte as condições climáticas ao redor do mundo.</p>
 
-    <section class="listaLocais">
-        <p id="mensagem"></p>
+            <form id="formulario">
+                <input type="text" id="lugar" name="lugar" placeholder="Digite o local que deseja conferir...">
+                <button type="submit" id="busca">Buscar</button>
+            </form>
+        </section>
 
-        <ul id="resultado"></ul>
-    </section>
+        <section class="listaLocais">
+            <p id="mensagem"></p>
 
-    <section class="containerClima" id="climaAtual" hidden>
-        <div id="infoPrincipal">
-            <h2 id="nomeCidade"></h2>
-            <h3 id="estadoPais"></h3>
-            <p id="temperatura" class="tempAtual"></p>
-            <p id="condicao"></p>
-            <p id="maxMinSensacao"></p>
-        </div>
+            <ul id="resultado"></ul>
+        </section>
 
-        <div class="detalhesClima">   
-            <p id="umidade"></p>
-            <p id="vento"></p>
-            <p id="chuva"></p>
-        </div>
+        <section class="containerClima" id="climaAtual" hidden>
+            <div id="infoPrincipal">
+                <h2 id="nomeCidade"></h2>
+                <h3 id="estadoPais"></h3>
+                <p id="temperatura" class="tempAtual"></p>
+                <p id="condicao"></p>
+                <p id="maxMinSensacao"></p>
+            </div>
 
-        <div id="favoritar">
-            <button type="button" id="fav">Add aos favoritos</button>
-        </div>
-    </section>
+            <div class="detalhesClima">   
+                <p id="umidade"></p>
+                <p id="vento"></p>
+                <p id="chuva"></p>
+            </div>
 
-    <section class="containerPrevisao" id="previsao" hidden>
-        <h2>Previsão para os próximos dias</h2>
-        <ul id="listaPrevisao"></ul>
-    </section>
+            <div id="favoritar">
+                <button type="button" id="fav">Add aos favoritos</button>
+            </div>
+        </section>
 
-    <section class="containerFav" hidden>
-        <h2>Locais favoritos</h2>
-        <p id="mensagemFav">Nenhuma cidade favorita</p>
-        <ul id="listaFav"></ul>
-    </section>
+        <section class="containerPrevisao" id="previsao" hidden>
+            <h2>Previsão para os próximos dias</h2>
+            <ul id="listaPrevisao"></ul>
+        </section>
+
+        <section class="containerFav" hidden>
+            <h2>Locais favoritos</h2>
+            <p id="mensagemFav">Nenhum local foi adicionado aos favoritos ainda.</p>
+            <ul id="listaFav"></ul>
+        </section>
+
+    </main>
 </body>
 </html>
