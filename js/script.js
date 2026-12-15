@@ -28,7 +28,20 @@ document.addEventListener("DOMContentLoaded", function(){
     let itemLatitude, itemLongitude;
     let vetorFav = [];
 
-    vetorFav = JSON.parse(localStorage.getItem("favoritos")) || [];
+    try {
+        vetorFav = JSON.parse(localStorage.getItem("favoritos")) || [];
+
+        if(!Array.isArray(vetorFav)){
+            vetorFav = [];
+        }
+    } catch(erro) {
+        console.log("Erro ao carregar favoritos:", erro);
+        vetorFav = [];
+    }
+
+    function salvarFav(){
+         localStorage.setItem("favoritos", JSON.stringify(vetorFav));
+    }
 
     function mostrarCondicaoClima(codigo){
         switch(codigo){
@@ -87,8 +100,126 @@ document.addEventListener("DOMContentLoaded", function(){
         }
     }
 
-    function salvarFav(){
-         localStorage.setItem("favoritos", JSON.stringify(vetorFav));
+    function consultarClima(latitude, longitude, nome, localizacao){
+        itemLatitude = latitude;
+        itemLongitude = longitude;
+    
+        inicioPg.hidden = true;
+        favPg.hidden = true;
+        listaLocais.hidden = true;
+        climaAtual.hidden = true;
+        containerPrevisao.hidden = true;
+
+        nomeCidade.textContent = nome;
+        estadoPais.textContent = localizacao;
+
+        mensagem.textContent = "Carregando as informações meteorológicas...";
+        
+        const parametrosClima = new URLSearchParams({
+            latitude: itemLatitude,
+            longitude: itemLongitude,
+            current: 'temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m',
+            daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max',
+            timezone: 'auto',
+            forecast_days: 5
+        });
+
+        fetch(`https://api.open-meteo.com/v1/forecast?${parametrosClima}`)
+            .then(function(retorno){
+                if(!retorno.ok){
+                    throw new Error(`Erro HTTP: ${retorno.status}`);
+                }
+
+                return retorno.json();
+            })
+
+            .then(function(dados){
+                if(dados.error){
+                    throw new Error(dados.reason || "Erro ao consultar a previsão climática.");
+                }
+
+                if(!dados.current || !dados.current_units || !dados.daily || !dados.daily_units || 
+                    !Array.isArray(dados.daily.time) || !Array.isArray(dados.daily.weather_code) || !Array.isArray(dados.daily.temperature_2m_max) || 
+                    !Array.isArray(dados.daily.temperature_2m_min) || !Array.isArray(dados.daily.precipitation_probability_max) ||
+                    dados.daily.time.length === 0){
+               
+                        throw new Error("Retorno inválido pela API.");
+                }
+
+                if(dados.daily.time.length !== dados.daily.weather_code.length ||
+                    dados.daily.time.length !== dados.daily.temperature_2m_max.length ||
+                    dados.daily.time.length !== dados.daily.temperature_2m_min.length ||
+                    dados.daily.time.length !== dados.daily.precipitation_probability_max.length){
+                        throw new Error("Os dados da previsão estão incompletos.");
+                }
+
+                console.log("retorno api", dados);
+
+                const infoClimaAtual = dados.current;
+                const infoUnidadeMedida = dados.current_units;
+                const infoMaxMin = dados.daily;
+                const unMedidaMaxMin = dados.daily_units; 
+
+                temperatura.textContent = formatarValores(
+                    infoClimaAtual.temperature_2m,
+                    infoUnidadeMedida.temperature_2m
+                );
+
+                condicao.textContent = formatarValores(
+                    mostrarCondicaoClima(infoClimaAtual.weather_code)
+                );
+
+                maxMin.textContent = `Máx. ${formatarValores(infoMaxMin.temperature_2m_max[0], unMedidaMaxMin.temperature_2m_max)} / ` +
+                    `Mín. ${formatarValores(infoMaxMin.temperature_2m_min[0], unMedidaMaxMin.temperature_2m_min)} - ` +
+                    `Sensação térmica: ${formatarValores(infoClimaAtual.apparent_temperature, infoUnidadeMedida.apparent_temperature)}`;
+                umidade.textContent = `${formatarValores(infoClimaAtual.relative_humidity_2m, infoUnidadeMedida.relative_humidity_2m)} - Umidade`;
+                vento.textContent = `${formatarValores(infoClimaAtual.wind_speed_10m, infoUnidadeMedida.wind_speed_10m)} - Vento`;
+                chuva.textContent = `Probabilidade de chuva: ${formatarValores(infoMaxMin.precipitation_probability_max[0], unMedidaMaxMin.precipitation_probability_max)}`;
+              
+                while(listaPrevisao.firstChild){
+                    listaPrevisao.removeChild(listaPrevisao.firstChild);
+                }
+
+                infoMaxMin.time.forEach(function(data, posicao){ 
+                    const itemPrevisao = document.createElement('li');
+                    const dataPrevisao = new Date(data + "T12:00:00");
+                    const diaSemana = dataPrevisao.toLocaleDateString('pt-BR', {weekday: 'long'});                   
+
+                    itemPrevisao.textContent = diaSemana + " - " +
+                        formatarValores(mostrarCondicaoClima(infoMaxMin.weather_code[posicao])) + " - " +
+                        "Máx. " + formatarValores(infoMaxMin.temperature_2m_max[posicao], unMedidaMaxMin.temperature_2m_max) + " - " +
+                        "Mín. " + formatarValores(infoMaxMin.temperature_2m_min[posicao], unMedidaMaxMin.temperature_2m_min) + " - " +
+                        "Probabilidade de chuva: " + formatarValores(infoMaxMin.precipitation_probability_max[posicao], unMedidaMaxMin.precipitation_probability_max);
+
+                    listaPrevisao.appendChild(itemPrevisao);
+                });
+
+                containerPrevisao.hidden = false;
+                climaAtual.hidden = false;
+                
+                mensagem.textContent = ""
+            })
+
+            .catch(function(erro){
+                console.log("Erro ao consultar o clima:", erro);
+                mensagem.textContent = "Não foi possível consultar a previsão. Tente novamente.";
+            });
+    }
+
+    function formatarValores(valor, unidade){
+        if(valor === null || valor === undefined){
+            return "Indisponível";
+        }
+        
+         if(unidade === "%"){
+            return `${valor}%`;
+        }
+
+        if(unidade){
+            return `${valor} ${unidade}`;
+        }
+
+        return valor;
     }
 
     function exibirFav(){
@@ -104,9 +235,15 @@ document.addEventListener("DOMContentLoaded", function(){
 
             itemFav.textContent = favorito.nome + " - " + favorito.pais;
 
+            itemFav.addEventListener('click', function(){
+                consultarClima(favorito.latitude, favorito.longitude, favorito.nome, favorito.pais);
+            });
+
             botaoRemover.textContent = "Remover";
 
-            botaoRemover.addEventListener('click', function(){
+            botaoRemover.addEventListener('click', function(e){
+                e.stopPropagation();
+
                 vetorFav.splice(indice, 1);
 
                 salvarFav();
@@ -115,7 +252,6 @@ document.addEventListener("DOMContentLoaded", function(){
 
             itemFav.appendChild(botaoRemover);
             listaFav.appendChild(itemFav);
-
         });
     }
 
@@ -175,6 +311,7 @@ document.addEventListener("DOMContentLoaded", function(){
 
     formulario.addEventListener('submit', function(e){
         e.preventDefault();
+
         listaLocais.hidden = false;
         climaAtual.hidden = true;
         containerPrevisao.hidden = true;
@@ -215,7 +352,7 @@ document.addEventListener("DOMContentLoaded", function(){
                     throw new Error(dados.reason || "Erro ao localizar o local.");
                 }
 
-                const locais = dados.results || [];
+                const locais = Array.isArray(dados.results) ? dados.results : [];
 
                 if(locais.length === 0){
                     mensagem.textContent = "Nenhuma localidade encontrada.";
@@ -227,91 +364,28 @@ document.addEventListener("DOMContentLoaded", function(){
 
                 locais.forEach(function(local){
                     const itemLi = document.createElement('li');
+                    let pais, localizacao;
 
-                    itemLi.textContent = local.name + " - " + (local.admin1 || "") + " - " + local.country;
+                    if(local.country){
+                        pais = local.country;
+                    } else if(local.country_code){
+                        pais = local.country_code;
+                    } else {
+                        pais = "Região não informada";
+                    }
+
+                    if(local.admin1 && local.admin1 !== pais){
+                        localizacao = local.admin1 + ", " + pais;
+                    } else {
+                        localizacao = pais;
+                    }
+
+                    itemLi.textContent = local.name + " - " + localizacao;
+                   
                     resultado.appendChild(itemLi);
                     
                     itemLi.addEventListener('click', function(e){
-                        itemLatitude = local.latitude;
-                        itemLongitude = local.longitude;
-
-                        listaLocais.hidden = true;
-
-                        nomeCidade.textContent = local.name;
-                        estadoPais.textContent = (local.admin1 ? local.admin1 + ", " : "") + local.country;
-
-                        mensagem.textContent = "Carregando as informações meteorológicas...";
-
-                        const parametrosClima = new URLSearchParams({
-                            latitude: itemLatitude,
-                            longitude: itemLongitude,
-                            current: 'temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m',
-                            daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max',
-                            timezone: 'auto',
-                            forecast_days: 5
-                        });
-
-                        fetch(`https://api.open-meteo.com/v1/forecast?${parametrosClima}`)
-                            .then(function(retorno){
-                                if(!retorno.ok){
-                                    throw new Error(`Erro HTTP: ${retorno.status}`);
-                                }
-
-                                return retorno.json();
-                            })
-
-                            .then(function(dados){
-                                if(dados.error){
-                                    throw new Error(dados.reason || "Erro ao consultar a previsão climática.");
-                                }
-
-                                if(!dados.current || !dados.daily || !Array.isArray(dados.daily.time)){
-                                    throw new Error("Retorno inválido pela API.");
-                                }
-
-                                console.log("retorno api", dados);
-
-                                const infoClimaAtual = dados.current;
-                                const infoUnidadeMedida = dados.current_units;
-                                const infoMaxMin = dados.daily;
-                                const unMedidaMaxMin = dados.daily_units; 
-
-                                temperatura.textContent = `${infoClimaAtual.temperature_2m}${infoUnidadeMedida.temperature_2m}`;
-                                condicao.textContent = mostrarCondicaoClima(infoClimaAtual.weather_code);
-                                maxMin.textContent = `Máx. ${infoMaxMin.temperature_2m_max[0]} ${unMedidaMaxMin.temperature_2m_max} / ` +
-                                    `Mín. ${infoMaxMin.temperature_2m_min[0]} ${unMedidaMaxMin.temperature_2m_min} - ` +
-                                    `Sensação térmica: ${infoClimaAtual.apparent_temperature} ${infoUnidadeMedida.apparent_temperature}`;
-                                umidade.textContent = `${infoClimaAtual.relative_humidity_2m}${infoUnidadeMedida.relative_humidity_2m} - Umidade`;
-                                vento.textContent = `${infoClimaAtual.wind_speed_10m} ${infoUnidadeMedida.wind_speed_10m} - Vento`;
-                                chuva.textContent = `${infoMaxMin.precipitation_probability_max[0]}${unMedidaMaxMin.precipitation_probability_max} - Chuva`;
-
-                                while(listaPrevisao.firstChild){
-                                    listaPrevisao.removeChild(listaPrevisao.firstChild);
-                                }
-
-                                infoMaxMin.time.forEach(function(data, posicao){ 
-                                    const itemPrevisao = document.createElement('li');
-                                    const dataPrevisao = new Date(data + "T12:00:00");
-                                    const diaSemana = dataPrevisao.toLocaleDateString('pt-BR', {weekday: 'long'});
-
-                                    itemPrevisao.textContent = diaSemana + " - " + mostrarCondicaoClima(infoMaxMin.weather_code[posicao]) + " - " +
-                                        "Máx. " + infoMaxMin.temperature_2m_max[posicao] + "°C - " +
-                                        "Mín. " + infoMaxMin.temperature_2m_min[posicao] + "°C - " +
-                                        "Chuva: " + infoMaxMin.precipitation_probability_max[posicao] + "%";
-
-                                    listaPrevisao.appendChild(itemPrevisao);
-                                });
-
-                                containerPrevisao.hidden = false;
-                                climaAtual.hidden = false;
-                                
-                                mensagem.textContent = ""
-                            })
-
-                            .catch(function(erro){
-                                console.log("Erro ao consultar o clima:", erro);
-                                mensagem.textContent = "Não foi possível consultar a previsão. Tente novamente.";
-                            });
+                        consultarClima(local.latitude, local.longitude, local.name, localizacao);
                     });
                 });
             })
